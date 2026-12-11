@@ -2,6 +2,8 @@
 #include <queue>
 #include <stack>
 #include <vector>
+#include <unordered_map>
+#include <limits>
 #include "Task.h"
 using namespace std;
 
@@ -16,6 +18,7 @@ struct undoaction {
 };
 
 stack<undoaction> undoStack;
+unordered_map<int, Task*> taskTable;
 
 struct comparetasks {
     bool operator()(Task* a, Task* b) {
@@ -27,7 +30,7 @@ struct comparetasks {
     }
 };
 
-void addTask(Node*& head, Task* task) {
+ void addTask(Node*& head, Task* task) {
     Node* newNode = new Node();
     newNode->task = task;
     newNode->next = nullptr;
@@ -43,7 +46,10 @@ void addTask(Node*& head, Task* task) {
 
         current->next = newNode;
     }
+
+     taskTable[task->getId()] = task;
 }
+
 void displayTasks(Node* head) {
     Node* current = head;
 
@@ -73,7 +79,9 @@ void removeTask(Node*& head, int id) {
                 previous->next = current->next;
             }
 
-            undoStack.push({*current->task, true});
+             undoStack.push({*current->task, true});
+
+            taskTable.erase(id);
 
             delete current->task;
             delete current;
@@ -171,8 +179,73 @@ void undoTask(Node*& head) {
     }
 }  
 
- int main() {
+    void searchTask(int id) {
+    auto it = taskTable.find(id);
+
+    if (it == taskTable.end()) {
+        cout << "Task not found." << endl;
+        return;
+    }
+
+    Task* task = it->second;
+
+
+    cout << "Task found!" << endl;
+    cout << "Task ID: " << task->getId() << endl;
+    cout << "Title: " << task->getTitle() << endl;
+    cout << "Course: " << task->getCourse() << endl;
+    cout << "Due Date: " << task->getDueDate() << endl;
+    cout << "Priority: " << task->getPriority() << endl;
+    cout << "Estimated Time: " << task->getEstimatedTime() << endl;
+    cout << "Completed: " << (task->isCompleted() ? "Yes" : "No") << endl;
+}
+
+void editTask(int id) {
+    auto it = taskTable.find(id);
+
+    if (it == taskTable.end()) {
+        cout << "Task not found." << endl;
+        return;
+    }
+
+    Task* task = it->second;
+
+    string title, course, dueDate;
+    int priority;
+    double estimatedTime;
+
+    cout << "Enter new title: ";
+    getline(cin >> ws, title);
+
+    cout << "Enter new course: ";
+    getline(cin, course);
+
+    cout << "Enter new due date (YYYY-MM-DD): ";
+    cin >> dueDate;
+
+    cout << "Enter new priority (1-5): ";
+    cin >> priority;
+
+    cout << "Enter new estimated hours: ";
+    cin >> estimatedTime;
+
+    if (!cin || priority < 1 || priority > 5 || estimatedTime < 0) {
+        cout << "Invalid task information." << endl;
+        return;
+    }
+
+    task->setTitle(title);
+    task->setCourse(course);
+    task->setDueDate(dueDate);
+    task->setPriority(priority);
+    task->setEstimatedTime(estimatedTime);
+
+    cout << "Task updated successfully." << endl;
+}
+
+int main() {
     Node* head = nullptr;
+    
 
     // Load student tasks
     addTask(head, new Task(1, "Math Homework", "Math", "2026-12-10", 3, 2.5, false));
@@ -225,14 +298,22 @@ do {
     cout << "4. Mark completed" << endl;
     cout << "5. Next urgent task" << endl;
     cout << "6. Undo" << endl;
-    cout << "7. Search task (coming soon)" << endl;
-    cout << "8. Edit task (coming soon)" << endl;
+    cout << "7. Search task" << endl;
+    cout << "8. Edit task" << endl;
     cout << "9. Exit" << endl;
     cout << "Enter your choice: ";
 
-    if (!(cin >> choice)) {
+   if (!(cin >> choice)) {
+    if (cin.eof()) {
         break;
     }
+
+    cin.clear();
+    cin.ignore(numeric_limits<streamsize>::max(), '\n');
+    cout << "Invalid input. Please enter a number." << endl;
+    choice = 0;
+    continue;
+}
 
     switch (choice) {
         case 1:
@@ -297,10 +378,23 @@ case 6:
     undoTask(head);
     break;
 
-case 7:
-case 8:
-    cout << "Coming soon!" << endl;
+case 7: {
+    int id;
+    cout << "Enter task ID: ";
+    if (cin >> id) {
+        searchTask(id);
+    }
     break;
+}
+
+case 8: {
+    int id;
+    cout << "Enter task ID: ";
+    if (cin >> id) {
+        editTask(id);
+    }
+    break;
+}
 
         case 9:
             cout << "Goodbye!" << endl;
@@ -308,6 +402,16 @@ case 8:
 
         default:
             cout << "Invalid choice." << endl;
+    }
+
+    if (cin.fail()) {
+        if (cin.eof()) {
+            break;
+        }
+
+        cin.clear();
+        cin.ignore(numeric_limits<streamsize>::max(), '\n');
+        cout << "Invalid input. Please try again." << endl;
     }
 
 } while (choice != 9 && cin);
